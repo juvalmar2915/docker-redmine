@@ -1,0 +1,50 @@
+services:
+
+  redmine:
+    build: .
+    restart: always
+    deploy:
+      replicas: 2
+    environment:
+      REDMINE_DB_MYSQL: db
+      REDMINE_DB_PASSWORD: pass123
+      REDMINE_SECRET_KEY_BASE: supersecretkey
+    volumes:
+      - ./datos:/usr/src/redmine/files
+
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: pass123
+      MYSQL_DATABASE: redmine
+    volumes:
+      - db:/var/lib/mysql
+
+  maildev:
+    image: maildev/maildev
+    restart: always
+    ports:
+      - 1080:1080
+      - 1025:1025
+
+  traefik:
+    image: traefik:v3.5.0
+    ports:
+      - 8080:8080
+      - 80:80
+    volumes:
+      - ./traefik.yml:/etc/traefik/traefik.yml
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  phpmyadmin:
+    image: phpmyadmin
+    restart: always
+    ports:
+      - 8090:80
+    environment:
+      - PMA_ARBITRARY=1
+      - PMA_HOST=db
+
+volumes:
+  db:
